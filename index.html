@@ -14,7 +14,11 @@ html,body{margin:0}
 body{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink);line-height:1.4;-webkit-text-size-adjust:100%}
 .wrap{max-width:1100px;margin:0 auto;padding:16px 14px 60px}
 h1{font-size:1.45rem;margin:0 0 2px}
-.sub{color:var(--mute);font-size:.92rem;margin:0 0 14px}
+.sub{color:var(--mute);font-size:.92rem;margin:0 0 10px}
+.sync{font-size:.82rem;color:var(--mute);margin:0 0 12px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.sync .ok{color:#15803d;font-weight:600}
+.sync .bad{color:#b45309;font-weight:600}
+.linkb{border:none;background:none;color:var(--accent);font:inherit;cursor:pointer;padding:0;text-decoration:underline}
 .stats{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
 .stat{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 12px}
 .stat .n{font-size:1.5rem;font-weight:700;line-height:1.1}
@@ -35,9 +39,8 @@ h1{font-size:1.45rem;margin:0 0 2px}
 .btn{border:1px solid var(--line);background:var(--card);padding:7px 12px;border-radius:10px;font:inherit;font-size:.85rem;cursor:pointer;color:var(--ink)}
 .btn.primary{background:var(--accent);color:#fff;border-color:var(--accent)}
 .btn.danger{color:#b42318;border-color:#f1c0bb}
-.btn:focus-visible,.tab:focus-visible,.cell:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.btn:focus-visible,.tab:focus-visible,.cell:focus-visible,input:focus-visible,select:focus-visible,.linkb:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 
-/* month grid */
 .month{margin-bottom:18px}
 .month h2{font-size:1.05rem;margin:0 0 6px}
 .grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px}
@@ -57,7 +60,6 @@ h1{font-size:1.45rem;margin:0 0 2px}
 .chip.done{opacity:.55;text-decoration:line-through}
 .chip.tutor{background:color-mix(in srgb,var(--c) 26%,#fff);font-weight:600}
 
-/* agenda */
 .week{margin-bottom:16px}
 .week h3{font-size:.95rem;margin:0 0 6px;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline}
 .week h3 small{color:var(--mute);font-weight:400;font-size:.8rem}
@@ -77,7 +79,6 @@ h1{font-size:1.45rem;margin:0 0 2px}
 .x:hover{color:#b42318;background:#fee}
 .free{color:var(--mute);font-size:.85rem}
 
-/* subjects */
 .subj{display:grid;grid-template-columns:110px 1fr 120px;gap:10px;align-items:center;padding:7px 0;border-bottom:1px solid var(--line)}
 .subj:last-child{border-bottom:none}
 .bar{height:14px;background:#eef0f3;border-radius:7px;overflow:hidden;display:flex}
@@ -91,7 +92,6 @@ ul.tips{margin:6px 0 0;padding-left:18px;font-size:.88rem}
 ul.tips li{margin:3px 0}
 .hint{font-size:.8rem;color:var(--mute)}
 
-/* panel */
 #ov{position:fixed;inset:0;background:rgba(20,24,35,.45);display:none;align-items:flex-end;justify-content:center;z-index:20}
 #ov.open{display:flex}
 .panel{background:#fff;width:100%;max-width:560px;max-height:92vh;overflow:auto;border-radius:16px 16px 0 0;padding:16px}
@@ -101,6 +101,8 @@ ul.tips li{margin:3px 0}
 .panel label{font-size:.78rem;color:var(--mute);display:flex;flex-direction:column;gap:3px;flex:1;min-width:110px}
 .panel input,.panel select{font:inherit;font-size:.92rem;padding:8px;border:1px solid #cfd3da;border-radius:8px;background:#fff;color:var(--ink);width:100%}
 .panel .head{display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.panel ol{padding-left:18px;font-size:.88rem;margin:8px 0}
+.panel ol li{margin:4px 0}
 
 @media(max-width:720px){
   .stats{grid-template-columns:repeat(2,1fr)}
@@ -117,7 +119,8 @@ ul.tips li{margin:3px 0}
 <body>
 <div class="wrap">
   <h1>Idris – Benchmark catch-up calendar</h1>
-  <p class="sub">Fri 20 Nov 2026 → Fri 5 Feb 2027 · Benchmarks Mon 8 – Fri 12 Feb · Half-term 15 – 19 Feb</p>
+  <p class="sub" id="subline"></p>
+  <div class="sync" id="sync"></div>
 
   <div class="stats" id="stats"></div>
 
@@ -138,21 +141,25 @@ ul.tips li{margin:3px 0}
   <div id="main"></div>
 </div>
 
-<div id="ov" role="dialog" aria-modal="true" aria-label="Day details"><div class="panel" id="panel"></div></div>
+<div id="ov" role="dialog" aria-modal="true" aria-label="Details"><div class="panel" id="panel"></div></div>
 
 <script>
 "use strict";
 /* ---------- config ---------- */
-const START='2026-11-20', END='2027-02-05';
+const END='2027-02-05';
 const SUBJECTS=[
-  {id:'Business',c:'#a16207'},{id:'PE',c:'#0e7490'},{id:'Maths',c:'#2563eb'},{id:'English',c:'#9333ea'},
-  {id:'Physics',c:'#dc2626'},{id:'Biology',c:'#15803d'},{id:'Chemistry',c:'#ea580c'},{id:'Geography',c:'#be185d'}
+  {id:'Business',c:'#a16207',rev:true},{id:'PE',c:'#0e7490',rev:true},{id:'Maths',c:'#2563eb',rev:true},{id:'English',c:'#9333ea',rev:true},
+  {id:'Physics',c:'#dc2626',rev:true},{id:'Biology',c:'#15803d',rev:true},{id:'Chemistry',c:'#ea580c',rev:true},{id:'Geography',c:'#be185d',rev:true},
+  {id:'Spanish',c:'#4d7c0f',rev:true},{id:'Gym',c:'#475569',rev:false}
 ];
 const COL=Object.fromEntries(SUBJECTS.map(s=>[s.id,s.c]));
-const KINDS=['Revision','Past paper','Recall quiz','Catch-up on class notes','Other'];
-const KEY='idris-benchmark-plan-v1';
-/* Extra study blocks added by Claude go here (kept separate from the viewer's own edits). */
-const BASE_EXTRA=[];
+const KINDS=['Revision','Past paper','Recall quiz','Catch-up on class notes','Gym session','Other'];
+const LOCAL_KEY='idris-benchmark-plan-v1';
+const TOKEN_KEY='idris-plan-gh-token';
+/* The shared plan lives in plan.json in this GitHub repository. */
+const GH={owner:'Arod-ez',repo:'idris-revision-plan',path:'plan.json',branch:'main'};
+const API='https://api.github.com/repos/'+GH.owner+'/'+GH.repo;
+const FILE_API=API+'/contents/'+GH.path;
 
 /* ---------- date helpers ---------- */
 const pad=n=>String(n).padStart(2,'0');
@@ -166,9 +173,14 @@ const toMin=t=>{const a=t.split(':');return +a[0]*60+ +a[1]};
 const fromMin=m=>pad(Math.floor(m/60))+':'+pad(m%60);
 const fmtH=m=>{const h=m/60;return (Math.round(h*10)/10).toString()+'h'};
 const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtWhen=s=>{if(!s)return '';const d=new Date(s);if(isNaN(d))return '';return d.getDate()+' '+MON[d.getMonth()]+' '+pad(d.getHours())+':'+pad(d.getMinutes())};
 
-const DAYS=[];for(let d=START;d<=END;d=addDays(d,1))DAYS.push(d);
 const TODAY=iso(new Date());
+/* The calendar shows 1 Dec to 5 Feb. Lessons are paired from 20 Nov so subjects stay correct. */
+const START='2026-12-01';
+const PAIR_START='2026-11-20';
+const ALL_DAYS=[];for(let d=PAIR_START;d<=END;d=addDays(d,1))ALL_DAYS.push(d);
+const DAYS=ALL_DAYS.filter(d=>d>=START);
 
 /* ---------- day types ---------- */
 function dayType(d){
@@ -195,10 +207,10 @@ function outLabel(d){
   return '';
 }
 
-/* ---------- tutoring (fixed weekly) ---------- */
+/* ---------- tutoring (fixed pattern) ---------- */
 function tutorBlocks(){
   const slots=[];
-  DAYS.forEach(d=>{
+  ALL_DAYS.forEach(d=>{
     const t=dayType(d);if(t==='away'||t==='blocked')return;
     const dow=parse(d).getDay();
     if(dow===4)slots.push({date:d,start:'18:50',end:'19:50',note:''});
@@ -218,40 +230,142 @@ function tutorBlocks(){
 }
 function mkTutor(sl,subj,held){
   return {id:'t-'+sl.date,date:sl.date,start:sl.start,end:sl.end,subject:subj,kind:'Tutoring',
-    note:subj+' tutor'+(sl.note?' ('+sl.note+')':''),tutor:true,paid:sl.date<='2026-11-26',done0:held};
+    note:subj+' tutor'+(sl.note?' ('+sl.note+')':''),tutor:true,done0:held};
 }
-const isDone=b=>(b.id in S.done)?!!S.done[b.id]:!!b.done0;
-const payTag=b=>b.tutor?(b.paid?'<span class="kind">✓ paid</span>':'<span class="kind" style="color:#b45309">to pay</span>'):'';
 
-/* ---------- state (this viewer's own changes only) ---------- */
-let S={added:[],removed:[],done:{}};
-try{const r=localStorage.getItem(KEY);if(r){const p=JSON.parse(r);S={added:p.added||[],removed:p.removed||[],done:p.done||{}};}}catch(e){}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+/* ---------- shared state ---------- */
+/* S holds only the changes made on top of the built-in tutoring pattern. */
+const emptyState=()=>({added:[],removed:[],done:{},updated:''});
+function normalize(p){
+  p=p||{};
+  return {added:Array.isArray(p.added)?p.added:[],removed:Array.isArray(p.removed)?p.removed:[],
+    done:(p.done&&typeof p.done==='object')?p.done:{},updated:p.updated||''};
+}
+let S=emptyState();
+let mode='loading';            /* loading | sync | local */
+let token='';try{token=localStorage.getItem(TOKEN_KEY)||''}catch(e){}
+let note='';                   /* status / error message */
+let queue=[],timer=null,flushing=false;
+const canEdit=()=>mode==='local'||(mode==='sync'&&!!token);
+
+function applyOp(st,o){
+  if(o.op==='add'){o.blocks.forEach(b=>st.added.push(b))}
+  else if(o.op==='del'){
+    const i=st.added.findIndex(b=>b.id===o.id);
+    if(i>=0)st.added.splice(i,1);else if(st.removed.indexOf(o.id)<0)st.removed.push(o.id);
+    delete st.done[o.id];
+  }
+  else if(o.op==='done')st.done[o.id]=o.val;
+}
+function loadLocal(){try{const r=localStorage.getItem(LOCAL_KEY);S=r?normalize(JSON.parse(r)):emptyState()}catch(e){S=emptyState()}}
+function saveLocal(){try{localStorage.setItem(LOCAL_KEY,JSON.stringify(S))}catch(e){}}
+function dispatch(ops){
+  if(!canEdit())return;
+  ops.forEach(o=>applyOp(S,o));
+  if(mode==='local')saveLocal();
+  else{queue=queue.concat(ops);note='Saving…';clearTimeout(timer);timer=setTimeout(flush,1200)}
+  render();
+}
+
+const isDone=b=>(b.id in S.done)?!!S.done[b.id]:!!b.done0;
 function blocks(){
-  return tutorBlocks().concat(BASE_EXTRA,S.added).filter(b=>S.removed.indexOf(b.id)<0)
+  return tutorBlocks().concat(S.added).filter(b=>S.removed.indexOf(b.id)<0&&b.date>=START&&b.date<=END)
     .sort((a,b)=>a.date.localeCompare(b.date)||a.start.localeCompare(b.start));
 }
 const dur=b=>toMin(b.end)-toMin(b.start);
 function byDate(bl){const m={};bl.forEach(b=>{(m[b.date]=m[b.date]||[]).push(b)});return m}
 function overlaps(b,list){return list.some(o=>o.id!==b.id&&toMin(o.start)<toMin(b.end)&&toMin(b.start)<toMin(o.end))}
 
-/* ---------- state: UI ---------- */
+/* ---------- GitHub sync ---------- */
+const hdrs=()=>{const h={'Accept':'application/vnd.github+json'};if(token)h['Authorization']='Bearer '+token;return h};
+const b64d=s=>decodeURIComponent(escape(atob(s.replace(/\s/g,''))));
+const b64e=s=>btoa(unescape(encodeURIComponent(s)));
+async function fetchRemote(fresh){
+  const r=await fetch(FILE_API+'?ref='+GH.branch,{headers:hdrs(),cache:fresh?'no-store':'no-cache'});
+  if(r.status===404)return {missing:true};
+  if(!r.ok){const e=new Error('GitHub '+r.status);e.status=r.status;throw e}
+  const j=await r.json();
+  return {sha:j.sha,plan:normalize(JSON.parse(b64d(j.content)))};
+}
+async function loadRemote(){
+  let apiMissing=false;
+  try{const r=await fetchRemote(false);if(!r.missing)return r;apiMissing=true}
+  catch(e){if(e.status===401&&token){forgetToken('GitHub rejected the saved token – unlock editing again.')}}
+  try{const f=await fetch('plan.json?_='+Date.now(),{cache:'no-store'});if(f.ok)return {plan:normalize(await f.json())}}catch(e){}
+  if(apiMissing)return {plan:emptyState()};
+  throw new Error('unreachable');
+}
+async function load(silent){
+  if(silent&&(queue.length||flushing||openDay||tokenOpen))return;
+  try{
+    const r=await loadRemote();
+    const changed=JSON.stringify(r.plan)!==JSON.stringify(S);
+    if(mode!=='sync'||changed){S=r.plan;mode='sync';render()}
+  }catch(e){
+    if(mode!=='sync'){mode='local';loadLocal();render()}
+  }
+}
+async function flush(){
+  if(flushing){clearTimeout(timer);timer=setTimeout(flush,800);return}
+  if(!queue.length)return;
+  flushing=true;const ops=queue.splice(0);
+  try{
+    let ok=false,lastErr=null;
+    for(let a=0;a<3&&!ok;a++){
+      const r=await fetchRemote(true);
+      const st=r.missing?emptyState():r.plan;
+      ops.forEach(o=>applyOp(st,o));
+      st.updated=new Date().toISOString();
+      const body={message:'Update revision plan',branch:GH.branch,
+        content:b64e(JSON.stringify({v:1,updated:st.updated,added:st.added,removed:st.removed,done:st.done},null,1))};
+      if(!r.missing)body.sha=r.sha;
+      const res=await fetch(FILE_API,{method:'PUT',headers:Object.assign({'Content-Type':'application/json'},hdrs()),body:JSON.stringify(body)});
+      if(res.ok){
+        S=st;queue.forEach(o=>applyOp(S,o));ok=true;
+      }else if(res.status===409||res.status===422){lastErr=new Error('conflict')}
+      else{const e=new Error('GitHub '+res.status);e.status=res.status;throw e}
+    }
+    if(!ok)throw lastErr||new Error('save failed');
+    note='';
+  }catch(e){
+    queue=ops.concat(queue);
+    if(e.status===401){forgetToken('GitHub rejected the token – unlock editing again.')}
+    else if(e.status===403||e.status===404)note='⚠ Could not save: the token needs "Contents: Read and write" on this repository.';
+    else note='⚠ Could not save – check the connection. Your latest change is on this screen only.';
+  }
+  flushing=false;render();
+}
+function forgetToken(msg){token='';try{localStorage.removeItem(TOKEN_KEY)}catch(e){}queue=[];note=msg||'';}
+
+/* ---------- UI state ---------- */
 let view=window.innerWidth>720?'cal':'agenda';
-let openDay=null;
-let resetArmed=false;
+let openDay=null,tokenOpen=false,resetArmed=false;
 
 /* ---------- render ---------- */
 function chip(b){
   return '<span class="chip'+(b.tutor?' tutor':'')+(isDone(b)?' done':'')+'" style="--c:'+COL[b.subject]+'"><span class="tm">'+b.start+' </span>'+esc(b.subject)+(b.tutor?' (tutor)':'')+'</span>';
 }
+function renderSync(){
+  let h='';
+  if(mode==='loading')h='<span>Loading the latest plan…</span>';
+  else if(mode==='local')h='<span class="bad">Offline mode</span><span>Showing the built-in plan. Changes are saved on this device only.</span>';
+  else{
+    const w=fmtWhen(S.updated);
+    if(token)h='<span class="ok">Editing unlocked</span><span>Changes are saved to the shared plan'+(w?' · last saved '+w:'')+'</span><button class="linkb" id="lock">Lock</button>';
+    else h='<span class="ok">Live plan</span><span>'+(w?'Last updated '+w:'Shows the latest saved version')+'</span><button class="linkb" id="unlock">Unlock editing</button>';
+  }
+  if(note)h+='<span class="'+(note.charAt(0)==='⚠'||/rejected/.test(note)?'bad':'')+'">'+esc(note)+'</span>';
+  document.getElementById('sync').innerHTML=h;
+}
 function renderStats(bl){
-  const tutAll=bl.filter(b=>b.tutor||b.kind==='Tutoring');const tut=tutAll.length;const toPay=tutAll.filter(b=>!b.paid).length;
-  const study=bl.length-tut;
+  const tutAll=bl.filter(b=>b.tutor||b.kind==='Tutoring');
+  const toCome=tutAll.filter(b=>b.date>=TODAY).length;
+  const study=bl.length-tutAll.length;
   const mins=bl.reduce((a,b)=>a+dur(b),0);
   const bench=Math.max(0,Math.ceil((parse('2027-02-08')-parse(TODAY))/86400000));
   document.getElementById('stats').innerHTML=
    '<div class="stat"><div class="n">'+bench+'</div><div class="l">days until Benchmarks (8 Feb)</div></div>'+
-   '<div class="stat"><div class="n">'+toPay+'</div><div class="l">lessons still to pay for (from Sat 28 Nov)</div></div>'+
+   '<div class="stat"><div class="n">'+toCome+'</div><div class="l">tutor lessons still to come</div></div>'+
    '<div class="stat"><div class="n">'+study+'</div><div class="l">extra study blocks added</div></div>'+
    '<div class="stat"><div class="n">'+fmtH(mins)+'</div><div class="l">total planned time</div></div>';
 }
@@ -262,7 +376,9 @@ function renderStrip(bl){
     const has=(bd[d]||[]).some(b=>b.tutor);
     return '<div title="'+esc(fmtDay(d)+' – '+TYPE_LABEL[t])+'" class="'+(d===TODAY?'today':'')+'" style="background:'+TYPE_COLOR[t]+'">'+(has?'<span class="dot"></span>':'')+'</div>';
   }).join('');
-  const lab=[['2026-11-20','20 Nov'],['2026-12-13','13 Dec'],['2026-12-22','22 Dec'],['2027-01-10','10 Jan'],['2027-02-05','5 Feb']];
+  const sd=parse(START);
+  const lab=[[START,sd.getDate()+' '+MON[sd.getMonth()]],['2026-12-13','13 Dec'],['2026-12-22','22 Dec'],['2027-01-10','10 Jan'],['2027-02-05','5 Feb']]
+    .filter((l,i)=>i===0||(l[0]>addDays(START,4)&&DAYS.indexOf(l[0])>=0));
   document.getElementById('stripLabels').innerHTML=lab.map(l=>{
     const i=DAYS.indexOf(l[0]);const p=(i+0.5)/DAYS.length*100;
     const style=l[0]===END?'right:0':(i===0?'left:0':'left:'+p+'%;transform:translateX(-50%)');
@@ -272,15 +388,19 @@ function renderStrip(bl){
     ['weekday','weekend','holiday','away','blocked'].map(k=>'<span><i style="background:'+TYPE_COLOR[k]+'"></i>'+TYPE_LABEL[k]+'</span>').join('')+
     '<span><i style="background:#1f2430;border-radius:50%"></i>Tutor session</span>';
 }
+function blkRow(b,list){
+  return '<div class="blk"><input type="checkbox" data-done="'+b.id+'" '+(isDone(b)?'checked':'')+(canEdit()?'':' disabled')+' aria-label="Mark done"><span class="time">'+b.start+'–'+b.end+'</span><span class="pill" style="--c:'+COL[b.subject]+'">'+esc(b.subject)+'</span><span class="kind">'+esc(b.kind)+'</span><span class="note">'+esc(b.tutor?'':b.note)+'</span>'+(overlaps(b,list)?'<span class="warn">⚠ overlaps</span>':'')+(canEdit()?'<button class="x" data-del="'+b.id+'" aria-label="Remove block" title="Remove">✕</button>':'')+'</div>';
+}
 function renderCal(bl){
   const bd=byDate(bl);
-  const months=[[2026,10],[2026,11],[2027,0],[2027,1]];
+  const months=[[2026,10],[2026,11],[2027,0],[2027,1]].filter(m=>iso(new Date(m[0],m[1]+1,0))>=START);
+  const NAMES=['January','February','March','April','May','June','July','August','September','October','November','December'];
   let h='';
   months.forEach(m=>{
     const first=new Date(m[0],m[1],1);
     const n=new Date(m[0],m[1]+1,0).getDate();
     const off=(first.getDay()+6)%7;
-    h+='<div class="month"><h2>'+['January','February','March','April','May','June','July','August','September','October','November','December'][m[1]]+' '+m[0]+'</h2><div class="grid">';
+    h+='<div class="month"><h2>'+NAMES[m[1]]+' '+m[0]+'</h2><div class="grid">';
     ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].forEach(x=>h+='<div class="dow">'+x+'</div>');
     for(let i=0;i<off;i++)h+='<div class="cell pad"></div>';
     for(let day=1;day<=n;day++){
@@ -302,7 +422,7 @@ function renderCal(bl){
 function renderAgenda(bl){
   const bd=byDate(bl);
   let h='';
-  for(let ws='2026-11-16';ws<=END;ws=addDays(ws,7)){
+  for(let ws=addDays(START,-((parse(START).getDay()+6)%7));ws<=END;ws=addDays(ws,7)){
     const days=[];for(let i=0;i<7;i++){const d=addDays(ws,i);if(d>=START&&d<=END)days.push(d)}
     if(!days.length)continue;
     const ph=[];days.forEach(d=>{const p=phase(d);if(ph.indexOf(p)<0)ph.push(p)});
@@ -311,10 +431,9 @@ function renderAgenda(bl){
       const t=dayType(d);const list=bd[d]||[];
       h+='<div class="day '+t+'"><div><div class="d">'+esc(fmtDay(d))+(d===TODAY?' ·today':'')+'</div><div class="t">'+TYPE_LABEL[t]+'</div></div><div>';
       if(!list.length)h+='<div class="free">'+(t==='away'||t==='blocked'?'No study planned':'Free')+'</div>';
-      list.forEach(b=>{
-        h+='<div class="blk"><input type="checkbox" data-done="'+b.id+'" '+(isDone(b)?'checked':'')+' aria-label="Mark done"><span class="time">'+b.start+'–'+b.end+'</span><span class="pill" style="--c:'+COL[b.subject]+'">'+esc(b.subject)+'</span><span class="kind">'+esc(b.kind)+'</span><span class="note">'+esc(b.tutor?'':b.note)+'</span>'+payTag(b)+(overlaps(b,list)?'<span class="warn">⚠ overlaps</span>':'')+'<button class="x" data-del="'+b.id+'" aria-label="Remove block" title="Remove">✕</button></div>';
-      });
-      h+='<button class="btn" style="margin-top:6px" data-day="'+d+'">+ Add block</button></div></div>';
+      list.forEach(b=>{h+=blkRow(b,list)});
+      if(canEdit())h+='<button class="btn" style="margin-top:6px" data-day="'+d+'">+ Add block</button>';
+      h+='</div></div>';
     });
     h+='</div>';
   }
@@ -327,10 +446,11 @@ function renderSubj(bl){
     return {s:s,tut:tut,self:self,done:done,n:n};
   });
   const max=Math.max(60,...stats.map(x=>x.tut+x.self));
-  let h='<div class="card"><h2 style="margin:0 0 4px;font-size:1.05rem">Time planned per subject</h2><div class="hint" style="margin-bottom:6px">Dark = tutor time, light = self-study. Subjects with nothing yet are flagged so we can place blocks for them next.</div>';
+  let h='<div class="card"><h2 style="margin:0 0 4px;font-size:1.05rem">Time planned per subject</h2><div class="hint" style="margin-bottom:6px">Dark = tutor time, light = self-study. Subjects with nothing yet are flagged so we can place blocks for them.</div>';
   stats.forEach(x=>{
     const tot=x.tut+x.self;
-    h+='<div class="subj" style="--c:'+x.s.c+'"><div><span class="pill" style="--c:'+x.s.c+'">'+x.s.id+'</span></div><div class="bar" aria-hidden="true"><div class="a" style="width:'+(x.tut/max*100)+'%"></div><div class="b" style="width:'+(x.self/max*100)+'%"></div></div><div class="nums">'+(tot?fmtH(tot)+' · '+x.n+' block'+(x.n>1?'s':'')+(x.done?' · '+fmtH(x.done)+' done':''):'<span class="zero">Nothing planned yet</span>')+'</div></div>';
+    const empty=x.s.rev?'<span class="zero">Nothing planned yet</span>':'<span class="hint">No sessions yet</span>';
+    h+='<div class="subj" style="--c:'+x.s.c+'"><div><span class="pill" style="--c:'+x.s.c+'">'+x.s.id+'</span></div><div class="bar" aria-hidden="true"><div class="a" style="width:'+(x.tut/max*100)+'%"></div><div class="b" style="width:'+(x.self/max*100)+'%"></div></div><div class="nums">'+(tot?fmtH(tot)+' · '+x.n+' block'+(x.n>1?'s':'')+(x.done?' · '+fmtH(x.done)+' done':''):empty)+'</div></div>';
   });
   h+='</div>';
 
@@ -348,12 +468,18 @@ function renderSubj(bl){
 }
 function render(){
   const bl=blocks();
-  renderStats(bl);renderStrip(bl);
+  document.getElementById('subline').textContent=fmtDay(START)+' '+parse(START).getFullYear()+' → Fri 5 Feb 2027 · Benchmarks Mon 8 – Fri 12 Feb · Half-term 15 – 19 Feb';
+  renderSync();renderStats(bl);renderStrip(bl);
   document.querySelectorAll('.tab').forEach(t=>t.setAttribute('aria-selected',t.dataset.v===view?'true':'false'));
   const m=document.getElementById('main');
-  m.innerHTML=view==='cal'?renderCal(bl):view==='agenda'?renderAgenda(bl):renderSubj(bl)+
-    '<div class="card"><div class="hint">Ticks and any blocks you add or remove are saved in this browser only.</div><div style="margin-top:8px"><button class="btn danger" id="reset">'+(resetArmed?'Click again to confirm reset':'Reset my changes')+'</button></div></div>';
-  if(openDay)renderPanel();
+  let foot='';
+  if(view==='subj'){
+    foot=mode==='local'
+      ?'<div class="card"><div class="hint">Ticks and any blocks you add or remove are saved in this browser only.</div><div style="margin-top:8px"><button class="btn danger" id="reset">'+(resetArmed?'Click again to confirm reset':'Reset my changes')+'</button></div></div>'
+      :'<div class="card"><div class="hint">Changes made while editing is unlocked are saved to the shared plan, so everyone sees them after a refresh.</div></div>';
+  }
+  m.innerHTML=view==='cal'?renderCal(bl):view==='agenda'?renderAgenda(bl):renderSubj(bl)+foot;
+  if(openDay)renderPanel();else if(tokenOpen)renderToken();
 }
 
 /* ---------- day panel ---------- */
@@ -361,36 +487,62 @@ function renderPanel(){
   const d=openDay;const t=dayType(d);
   const list=blocks().filter(b=>b.date===d);
   let h='<div class="head"><div><h2>'+esc(fmtDay(d))+'</h2><div class="hint">'+TYPE_LABEL[t]+' · '+esc(phase(d))+'</div></div><button class="btn" id="closeP">Close</button></div>';
-  if(t==='away'||t==='blocked')h+='<p class="warn" style="margin:10px 0 0">'+(t==='away'?'Idris is away on holiday this day.':'Not available this day.')+' You can still add a block if plans change.</p>';
+  if(t==='away'||t==='blocked')h+='<p class="warn" style="margin:10px 0 0">'+(t==='away'?'Idris is away on holiday this day.':'Not available this day.')+(canEdit()?' You can still add a block if plans change.':'')+'</p>';
   h+='<div style="margin-top:8px">';
   if(!list.length)h+='<div class="free">Nothing planned.</div>';
-  list.forEach(b=>{
-    h+='<div class="blk"><input type="checkbox" data-done="'+b.id+'" '+(isDone(b)?'checked':'')+' aria-label="Mark done"><span class="time">'+b.start+'–'+b.end+'</span><span class="pill" style="--c:'+COL[b.subject]+'">'+esc(b.subject)+'</span><span class="kind">'+esc(b.kind)+'</span><span class="note">'+esc(b.tutor?'':b.note)+'</span>'+payTag(b)+(overlaps(b,list)?'<span class="warn">⚠ overlaps</span>':'')+'<button class="x" data-del="'+b.id+'" aria-label="Remove block">✕</button></div>';
-  });
-  h+='</div><hr style="border:none;border-top:1px solid var(--line);margin:14px 0 4px"><strong style="font-size:.95rem">Add a study block</strong>'+
-   '<div class="row"><label>Subject<select id="fSub">'+SUBJECTS.map(s=>'<option>'+s.id+'</option>').join('')+'</select></label>'+
-   '<label>Type<select id="fKind">'+KINDS.map(k=>'<option>'+k+'</option>').join('')+'</select></label></div>'+
-   '<div class="row"><label>Start<input id="fStart" type="time" value="'+(parse(d).getDay()%6===0||t==='holiday'?'10:00':'17:30')+'"></label>'+
-   '<label>Length<select id="fDur"><option value="30">30 min</option><option value="45">45 min</option><option value="60" selected>1 hour</option><option value="90">1.5 hours</option><option value="120">2 hours</option></select></label></div>'+
-   '<div class="row"><label style="flex:2">Note (topic, paper, etc.)<input id="fNote" type="text" maxlength="80" placeholder="e.g. Forces and motion"></label>'+
-   '<label>Repeat weekly until<input id="fUntil" type="date" min="'+d+'" max="'+END+'"></label></div>'+
-   '<div class="row" style="justify-content:flex-end"><button class="btn primary" id="fAdd">Add block</button></div>';
+  list.forEach(b=>{h+=blkRow(b,list)});
+  h+='</div>';
+  if(canEdit()){
+    h+='<hr style="border:none;border-top:1px solid var(--line);margin:14px 0 4px"><strong style="font-size:.95rem">Add a block</strong>'+
+     '<div class="row"><label>Subject<select id="fSub">'+SUBJECTS.map(s=>'<option>'+s.id+'</option>').join('')+'</select></label>'+
+     '<label>Type<select id="fKind">'+KINDS.map(k=>'<option>'+k+'</option>').join('')+'</select></label></div>'+
+     '<div class="row"><label>Start<input id="fStart" type="time" value="'+(parse(d).getDay()%6===0||t==='holiday'?'10:00':'17:30')+'"></label>'+
+     '<label>Length<select id="fDur"><option value="30">30 min</option><option value="45">45 min</option><option value="60" selected>1 hour</option><option value="90">1.5 hours</option><option value="120">2 hours</option></select></label></div>'+
+     '<div class="row"><label style="flex:2">Note (topic, paper, etc.)<input id="fNote" type="text" maxlength="80" placeholder="e.g. Forces and motion"></label>'+
+     '<label>Repeat weekly until<input id="fUntil" type="date" min="'+d+'" max="'+END+'"></label></div>'+
+     '<div class="row" style="justify-content:flex-end"><button class="btn primary" id="fAdd">Add block</button></div>';
+  }
   document.getElementById('panel').innerHTML=h;
   document.getElementById('ov').classList.add('open');
 }
-function closePanel(){openDay=null;document.getElementById('ov').classList.remove('open')}
+function renderToken(){
+  document.getElementById('panel').innerHTML=
+   '<div class="head"><h2>Unlock editing</h2><button class="btn" id="closeP">Close</button></div>'+
+   '<p class="hint" style="margin:8px 0 0">Only the person who runs this plan needs this. Everyone else can just open the page.</p>'+
+   '<ol><li>On GitHub, open Settings → Developer settings → Personal access tokens → Fine-grained tokens → Generate new token.</li>'+
+   '<li>Repository access: only <b>'+esc(GH.repo)+'</b>. Permissions → Repository permissions → <b>Contents: Read and write</b>.</li>'+
+   '<li>Copy the token and paste it below. It stays on this device only. Never send it to anyone.</li></ol>'+
+   '<label style="font-size:.78rem;color:var(--mute);display:flex;flex-direction:column;gap:3px">Token<input id="tokIn" type="password" autocomplete="off" placeholder="github_pat_…" style="font:inherit;padding:8px;border:1px solid #cfd3da;border-radius:8px;width:100%"></label>'+
+   '<div id="tokErr" class="warn" style="margin-top:6px"></div>'+
+   '<div class="row" style="justify-content:flex-end"><button class="btn primary" id="tokSave">Unlock</button></div>';
+  document.getElementById('ov').classList.add('open');
+}
+function closePanel(){openDay=null;tokenOpen=false;document.getElementById('ov').classList.remove('open')}
 function addBlock(){
   const d=openDay;
   const sub=document.getElementById('fSub').value,kind=document.getElementById('fKind').value;
   const st=document.getElementById('fStart').value||'17:30';
   const du=+document.getElementById('fDur').value;
-  const note=document.getElementById('fNote').value.trim();
+  const nt=document.getElementById('fNote').value.trim();
   const until=document.getElementById('fUntil').value;
   const dates=[d];
   if(until){for(let x=addDays(d,7);x<=until&&x<=END;x=addDays(x,7)){const t=dayType(x);if(t!=='away'&&t!=='blocked')dates.push(x)}}
   const end=fromMin(Math.min(toMin(st)+du,23*60+59));
-  dates.forEach(dt=>{S.added.push({id:'u-'+Date.now().toString(36)+Math.random().toString(36).slice(2,6),date:dt,start:st,end:end,subject:sub,kind:kind,note:note})});
-  save();render();
+  const stamp=Date.now().toString(36);
+  const nb=dates.map((dt,i)=>({id:'u-'+stamp+Math.random().toString(36).slice(2,6)+i,date:dt,start:st,end:end,subject:sub,kind:kind,note:nt}));
+  dispatch([{op:'add',blocks:nb}]);
+}
+async function verifyToken(v){
+  const err=document.getElementById('tokErr');
+  err.textContent='Checking…';
+  try{
+    const r=await fetch(API,{headers:{'Accept':'application/vnd.github+json','Authorization':'Bearer '+v},cache:'no-store'});
+    if(!r.ok){err.textContent='GitHub did not accept this token (error '+r.status+'). Check you copied all of it and chose this repository.';return}
+    const j=await r.json();
+    if(!(j.permissions&&j.permissions.push)){err.textContent='This token can read but not write. Set Contents to "Read and write".';return}
+    token=v;try{localStorage.setItem(TOKEN_KEY,v)}catch(e){}
+    note='';closePanel();load(false);render();
+  }catch(e){err.textContent='Could not reach GitHub. Check your connection and try again.'}
 }
 
 /* ---------- events ---------- */
@@ -399,19 +551,24 @@ document.addEventListener('click',e=>{
   const tab=t.closest('.tab');if(tab){view=tab.dataset.v;resetArmed=false;render();return}
   if(t.id==='ov'||t.id==='closeP'){closePanel();return}
   if(t.id==='fAdd'){addBlock();return}
+  if(t.id==='unlock'){openDay=null;tokenOpen=true;renderToken();return}
+  if(t.id==='lock'){forgetToken('');render();return}
+  if(t.id==='tokSave'){const v=document.getElementById('tokIn').value.trim();if(v)verifyToken(v);return}
   const del=t.closest('[data-del]');
-  if(del){const id=del.dataset.del;const ai=S.added.findIndex(b=>b.id===id);if(ai>=0)S.added.splice(ai,1);else if(S.removed.indexOf(id)<0)S.removed.push(id);delete S.done[id];save();render();return}
-  if(t.id==='reset'){if(!resetArmed){resetArmed=true;render();return}S={added:[],removed:[],done:{}};resetArmed=false;save();closePanel();render();return}
+  if(del){dispatch([{op:'del',id:del.dataset.del}]);return}
+  if(t.id==='reset'){if(!resetArmed){resetArmed=true;render();return}S=emptyState();resetArmed=false;saveLocal();closePanel();render();return}
   const dc=t.closest('[data-day]');
   if(dc){openDay=dc.dataset.day;renderPanel();return}
 });
 document.addEventListener('change',e=>{
   const t=e.target;
-  if(t.dataset&&t.dataset.done){S.done[t.dataset.done]=t.checked?1:0;save();render()}
+  if(t.dataset&&t.dataset.done)dispatch([{op:'done',id:t.dataset.done,val:t.checked?1:0}]);
 });
 document.addEventListener('keydown',e=>{if(e.key==='Escape')closePanel()});
+document.addEventListener('visibilitychange',()=>{if(!document.hidden&&mode==='sync')load(true)});
+setInterval(()=>{if(!document.hidden&&mode==='sync')load(true)},120000);
 
-/* ---------- CSV export (opens in Google Calendar / Excel) ---------- */
+/* ---------- CSV export (only where the host offers downloads) ---------- */
 (async()=>{
   try{
     if(!(window.claude&&window.claude.use))return;
@@ -429,6 +586,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape')closePanel()});
 })();
 
 render();
+load(false);
 </script>
 </body>
 </html>
