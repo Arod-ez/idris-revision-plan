@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2026-12-23T17:04:47.129Z",
+ "updated": "2026-12-23T17:05:37.517Z",
  "added": [
   {
    "id": "u-my0duvtzdcpk0",
@@ -10,6 +10,15 @@
    "subject": "Spanish",
    "kind": "Revision",
    "note": "work prep"
+  },
+  {
+   "id": "u-my0dvypbtnqd0",
+   "date": "2026-12-23",
+   "start": "18:30",
+   "end": "19:00",
+   "subject": "Geography",
+   "kind": "Other",
+   "note": "prep"
   }
  ],
  "removed": [],
