@@ -1,8 +1,17 @@
 {
  "v": 1,
- "updated": "",
- "added": [],
+ "updated": "2026-12-23T17:03:35.000Z",
+ "added": [
+  {
+   "id": "u-my0dtc6axp0e0",
+   "date": "2026-12-23",
+   "start": "18:00",
+   "end": "19:00",
+   "subject": "Business",
+   "kind": "Revision",
+   "note": ""
+  }
+ ],
  "removed": [],
- "done": {},
- "paid": {}
+ "done": {}
 }
