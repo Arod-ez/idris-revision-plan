@@ -1,7 +1,17 @@
 {
  "v": 1,
- "updated": "2026-12-23T17:04:10.678Z",
- "added": [],
+ "updated": "2026-12-23T17:04:47.129Z",
+ "added": [
+  {
+   "id": "u-my0duvtzdcpk0",
+   "date": "2026-12-23",
+   "start": "18:00",
+   "end": "18:30",
+   "subject": "Spanish",
+   "kind": "Revision",
+   "note": "work prep"
+  }
+ ],
  "removed": [],
  "done": {}
 }
