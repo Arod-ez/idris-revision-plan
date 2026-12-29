@@ -1,6 +1,6 @@
 {
  "v": 1,
- "updated": "2026-12-29T14:10:22.788Z",
+ "updated": "2026-12-29T14:12:27.156Z",
  "added": [
   {
    "id": "u-my0duvtzdcpk0",
@@ -19,6 +19,15 @@
    "subject": "Geography",
    "kind": "Other",
    "note": "prep"
+  },
+  {
+   "id": "u-my8scdhz528x0",
+   "date": "2026-12-31",
+   "start": "09:00",
+   "end": "10:00",
+   "subject": "Chemistry",
+   "kind": "Other",
+   "note": "Tutor"
   }
  ],
  "removed": [],
